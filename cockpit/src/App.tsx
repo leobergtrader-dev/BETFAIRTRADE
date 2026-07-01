@@ -5,6 +5,7 @@ import { usePoll } from './hooks/usePoll'
 import type { LadderSnap, Market, PaperOrder, PaperTrade, PnlSnap } from './lib/types'
 import { derivarPosicoesAbertas } from './lib/positions'
 import { statsPorEstrategia } from './lib/stats'
+import { decidirEdge } from './lib/edge'
 import { precosAoVivo } from './lib/ladder'
 import { supabaseConfigured } from './lib/supabase'
 import { Header } from './components/Header'
@@ -14,6 +15,7 @@ import { OpenPositions } from './components/OpenPositions'
 import { FillLog } from './components/FillLog'
 import { StrategyStats } from './components/StrategyStats'
 import { LivePrices } from './components/LivePrices'
+import { EdgeDecision } from './components/EdgeDecision'
 
 function latestPorEstrategia(snaps: PnlSnap[]): PnlSnap[] {
   const m = new Map<string, PnlSnap>()
@@ -40,6 +42,7 @@ export function App() {
     [orders, trades, ladder, markets],
   )
   const stats = useMemo(() => statsPorEstrategia(trades), [trades])
+  const edge = useMemo(() => decidirEdge(stats), [stats])
   const precos = useMemo(() => precosAoVivo(ladder), [ladder])
   const eventoPorMercado = useMemo(() => new Map(markets.map((m) => [m.id, m.evento])), [markets])
 
@@ -85,6 +88,10 @@ export function App() {
           <StrategyStats stats={stats} />
         </Panel>
       </div>
+
+      <Panel title="Decisão de edge (Fase 3) · baseline vs v1">
+        <EdgeDecision decisao={edge} />
+      </Panel>
 
       <footer className="px-1 pb-2 text-center text-[11px] text-[var(--color-muted)]">
         Paper trading — sem dinheiro real. Especulação, não arbitragem. O bot é ferramenta de teste de hipótese.

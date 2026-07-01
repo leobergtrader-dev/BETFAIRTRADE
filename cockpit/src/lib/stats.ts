@@ -9,6 +9,7 @@ export interface EstrategiaStats {
   plMedio: number
   drawdownMax: number
   sharpe: number
+  profitFactor: number // soma dos ganhos / |soma das perdas|
 }
 
 /** Agrupa paper_trades por estratégia e calcula métricas da Fase 3. */
@@ -47,6 +48,10 @@ export function statsPorEstrategia(trades: PaperTrade[]): EstrategiaStats[] {
     const desvio = Math.sqrt(variancia)
     const sharpe = desvio > 0 ? media / desvio : 0
 
+    const ganhos = pls.filter((p) => p > 0).reduce((s, p) => s + p, 0)
+    const perdas = Math.abs(pls.filter((p) => p < 0).reduce((s, p) => s + p, 0))
+    const profitFactor = perdas > 0 ? ganhos / perdas : ganhos > 0 ? Infinity : 0
+
     out.push({
       estrategia,
       trades,
@@ -56,6 +61,7 @@ export function statsPorEstrategia(trades: PaperTrade[]): EstrategiaStats[] {
       plMedio,
       drawdownMax,
       sharpe,
+      profitFactor,
     })
   }
 

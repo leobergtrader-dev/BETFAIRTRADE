@@ -19,8 +19,21 @@ variação da odd). Começa 100% em **paper trading**: conecta no stream real, c
 - Modo `mock` sintetiza preço se movendo — roda sem Betfair. Modo `real` usa o Exchange Stream API.
 - Cockpit mostra o painel **Preço ao vivo** (best back/lay + volume, com direção do movimento).
 
-Próximas fases (ver `betfair-paper-trader-brief.md`): 2) paper engine com fill **pessimista** ·
-3) medir edge · 4) dinheiro real (só se a Fase 3 provar edge).
+**Fase 2 (Paper Engine)** — ✅
+- Fill **pessimista** (só casa quando o traded no preço ultrapassa a fila `vol_a_frente`).
+- Estratégias plugáveis: `baseline_nula` (controle) e `v1` (reversão à média). Comissão em todo P&L.
+- Gera `paper_orders`/`paper_trades`/`pnl_snaps`; cockpit reage via Realtime.
+
+**Fase 3 (Medir edge)** — ✅ (harness de decisão)
+- Métricas por estratégia: win rate, P&L líquido/médio, drawdown, Sharpe, profit factor.
+- Painel **Decisão de edge**: compara `v1` vs `baseline_nula` e emite veredito honesto
+  (`SEGUE` / `NÃO SEGUE` / `INSUFICIENTE` / `FILL SUSPEITO`). Se a baseline aleatória
+  lucra → fill fantasioso, não segue.
+- ⚠️ Edge no papel ≠ edge real: só se prova com dados **sem delay** (live key). Rodar semanas.
+
+**Fase 4 (Dinheiro real)** — 🔒 **TRAVADA** (scaffold só). Só destravar se a Fase 3 provar
+edge com dados reais. Requer live key + Betting API (placement) + Heartbeat. Ver
+`worker/src/exec/` e a trava `REAL_TRADING`.
 
 ## Estrutura
 
