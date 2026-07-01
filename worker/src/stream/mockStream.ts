@@ -75,13 +75,20 @@ export class MockStream implements StreamSource {
       this.book.bestOffers(meta, 'back', batb)
       this.book.bestOffers(meta, 'lay', batl)
 
-      // volume negociado cresce (ACUMULADO) no melhor preço atual — como no trd real
-      const p = round2(s.preco)
-      const inc = round2(50 + Math.random() * 500)
-      const cum = round2((s.tradedPorPreco.get(p) ?? 0) + inc)
-      s.tradedPorPreco.set(p, cum)
-      s.tv += inc
-      this.book.traded(meta, [[p, cum]])
+      // volume negociado cresce (ACUMULADO) nos DOIS lados do touch — como num
+      // mercado real, onde há fluxo negociado tanto no melhor back quanto no
+      // melhor lay. Sem isto, ordens do lado oposto (saídas) nunca casariam.
+      const pBack = round2(s.preco)
+      const pLay = round2(s.preco + TICK)
+      const trades: [number, number][] = []
+      for (const p of [pBack, pLay]) {
+        const inc = round2(50 + Math.random() * 450)
+        const cum = round2((s.tradedPorPreco.get(p) ?? 0) + inc)
+        s.tradedPorPreco.set(p, cum)
+        s.tv += inc
+        trades.push([p, cum])
+      }
+      this.book.traded(meta, trades)
       this.book.tv(meta, round2(s.tv))
     }
   }

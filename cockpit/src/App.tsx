@@ -5,7 +5,7 @@ import { usePoll } from './hooks/usePoll'
 import type { LadderSnap, Market, PaperOrder, PaperTrade, PnlSnap } from './lib/types'
 import { derivarPosicoesAbertas } from './lib/positions'
 import { statsPorEstrategia } from './lib/stats'
-import { decidirEdge } from './lib/edge'
+import { decidirEdgeMulti } from './lib/edge'
 import { precosAoVivo } from './lib/ladder'
 import { supabaseConfigured } from './lib/supabase'
 import { Header } from './components/Header'
@@ -15,7 +15,7 @@ import { OpenPositions } from './components/OpenPositions'
 import { FillLog } from './components/FillLog'
 import { StrategyStats } from './components/StrategyStats'
 import { LivePrices } from './components/LivePrices'
-import { EdgeDecision } from './components/EdgeDecision'
+import { EdgeRanking } from './components/EdgeRanking'
 
 function latestPorEstrategia(snaps: PnlSnap[]): PnlSnap[] {
   const m = new Map<string, PnlSnap>()
@@ -42,7 +42,7 @@ export function App() {
     [orders, trades, ladder, markets],
   )
   const stats = useMemo(() => statsPorEstrategia(trades), [trades])
-  const edge = useMemo(() => decidirEdge(stats), [stats])
+  const edge = useMemo(() => decidirEdgeMulti(stats), [stats])
   const precos = useMemo(() => precosAoVivo(ladder), [ladder])
   const eventoPorMercado = useMemo(() => new Map(markets.map((m) => [m.id, m.evento])), [markets])
 
@@ -89,8 +89,8 @@ export function App() {
         </Panel>
       </div>
 
-      <Panel title="Decisão de edge (Fase 3) · baseline vs v1">
-        <EdgeDecision decisao={edge} />
+      <Panel title="Decisão de edge (Fase 3) · todas as estratégias vs baseline">
+        <EdgeRanking multi={edge} />
       </Panel>
 
       <footer className="px-1 pb-2 text-center text-[11px] text-[var(--color-muted)]">

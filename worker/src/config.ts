@@ -66,7 +66,7 @@ export function loadConfig(): Config {
     },
     paper: {
       enabled: (process.env.PAPER_ENABLED ?? 'true') !== 'false',
-      strategies: (process.env.PAPER_STRATEGIES ?? 'baseline_nula,v1')
+      strategies: (process.env.PAPER_STRATEGIES ?? 'baseline_nula,v1,momentum,breakout,zscore,spread_scalp')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
