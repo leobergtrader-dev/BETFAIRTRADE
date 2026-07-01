@@ -16,6 +16,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# vercel
+.vercel
+
 # logs
 *.log
 npm-debug.log*
