@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { useRealtimeTable } from './hooks/useRealtimeTable'
 import { useTableOnce } from './hooks/useTableOnce'
+import { usePoll } from './hooks/usePoll'
 import type { LadderSnap, Market, PaperOrder, PaperTrade, PnlSnap } from './lib/types'
 import { derivarPosicoesAbertas } from './lib/positions'
 import { statsPorEstrategia } from './lib/stats'
+import { precosAoVivo } from './lib/ladder'
 import { supabaseConfigured } from './lib/supabase'
 import { Header } from './components/Header'
 import { Panel } from './components/Panel'
@@ -11,6 +13,7 @@ import { EquityCurve } from './components/EquityCurve'
 import { OpenPositions } from './components/OpenPositions'
 import { FillLog } from './components/FillLog'
 import { StrategyStats } from './components/StrategyStats'
+import { LivePrices } from './components/LivePrices'
 
 function latestPorEstrategia(snaps: PnlSnap[]): PnlSnap[] {
   const m = new Map<string, PnlSnap>()
@@ -30,13 +33,15 @@ export function App() {
   const { rows: orders } = useRealtimeTable<PaperOrder>('paper_orders', { orderBy: 'criada_em' })
   const { rows: trades } = useRealtimeTable<PaperTrade>('paper_trades', { orderBy: 'fechada_em' })
   const markets = useTableOnce<Market>('markets')
-  const ladder = useTableOnce<LadderSnap>('ladder_snaps', { orderBy: 'capturado_em' })
+  const ladder = usePoll<LadderSnap>('ladder_snaps', { orderBy: 'capturado_em', limit: 600, everyMs: 2000 })
 
   const posicoes = useMemo(
     () => derivarPosicoesAbertas(orders, trades, ladder, markets),
     [orders, trades, ladder, markets],
   )
   const stats = useMemo(() => statsPorEstrategia(trades), [trades])
+  const precos = useMemo(() => precosAoVivo(ladder), [ladder])
+  const eventoPorMercado = useMemo(() => new Map(markets.map((m) => [m.id, m.evento])), [markets])
 
   const { equity, plRealizado } = useMemo(() => {
     const latest = latestPorEstrategia(pnlSnaps)
@@ -58,6 +63,10 @@ export function App() {
           <code className="font-mono">.env.local</code>, preencha e reinicie o <code className="font-mono">npm run dev</code>.
         </div>
       )}
+
+      <Panel title="Preço ao vivo · stream (Fase 1)">
+        <LivePrices precos={precos} eventoPorMercado={eventoPorMercado} />
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="Curva de equity (P&L acumulado fictício)" className="lg:col-span-2">

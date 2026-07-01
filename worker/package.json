@@ -1,0 +1,21 @@
+{
+  "name": "betfair-worker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Worker 24/7 — Fase 1: conecta no Exchange Stream, monta o ladder e grava ladder_snaps. Não executa ordens.",
+  "scripts": {
+    "dev": "node --env-file=.env.local --import tsx src/index.ts",
+    "start": "node --env-file=.env.local dist/index.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.2"
+  }
+}

@@ -7,27 +7,36 @@ variação da odd). Começa 100% em **paper trading**: conecta no stream real, c
 > Especulação, **não** arbitragem. Não há lucro garantido. O bot é ferramenta de teste de
 > hipótese — mede-se o edge antes de arriscar.
 
-## Estado atual — Protocolo 0 (Cockpit + mock)
+## Estado atual
 
-Painel React lendo P&L **fake** do Supabase (Realtime). Valida a UX. **Zero Betfair.**
+**Protocolo 0 (Cockpit + mock)** — ✅
+- Cockpit: curva de equity, posições abertas (mark-to-market), log de fills, stats por estratégia.
+- Schema Supabase + RLS (leitura anônima) + Realtime nas tabelas que mudam.
+- Seeder de uma "sessão" fictícia coerente (inclui a `baseline_nula` como controle).
 
-- ✅ Cockpit: curva de equity, posições abertas (mark-to-market), log de fills, stats por estratégia.
-- ✅ Schema Supabase + RLS (leitura anônima) + Realtime nas tabelas que mudam.
-- ✅ Seeder de uma "sessão" fictícia coerente (inclui a `baseline_nula` como controle).
+**Fase 1 (Stream read-only)** — ✅ (modo `mock`; `real` pronto p/ ligar quando houver app key)
+- Worker Node 24/7: conecta no stream, monta o **ladder em memória** (merge de deltas), grava `ladder_snaps`.
+- Modo `mock` sintetiza preço se movendo — roda sem Betfair. Modo `real` usa o Exchange Stream API.
+- Cockpit mostra o painel **Preço ao vivo** (best back/lay + volume, com direção do movimento).
 
-Próximas fases (ver `betfair-paper-trader-brief.md`): 1) stream read-only · 2) paper engine
-com fill **pessimista** · 3) medir edge · 4) dinheiro real (só se a Fase 3 provar edge).
+Próximas fases (ver `betfair-paper-trader-brief.md`): 2) paper engine com fill **pessimista** ·
+3) medir edge · 4) dinheiro real (só se a Fase 3 provar edge).
 
 ## Estrutura
 
 ```
 supabase/schema.sql        # modelo de dados + RLS + Realtime
 cockpit/                   # painel React 19 + Vite + Tailwind v4
-  src/lib/                 # supabase, tipos, pnl (mark-to-market), stats, positions
-  src/hooks/               # Realtime + carga única
-  src/components/          # Header, EquityCurve, OpenPositions, FillLog, StrategyStats
+  src/lib/                 # supabase, tipos, pnl, stats, positions, ladder
+  src/hooks/               # Realtime, carga única, polling
+  src/components/          # Header, EquityCurve, OpenPositions, FillLog, StrategyStats, LivePrices
   scripts/seed-mock.mjs    # popula dados fake (service_role)
   scripts/apply-schema.mjs # aplica o schema via Postgres (pg)
+worker/                    # worker 24/7 (Fase 1) — TypeScript
+  src/betfair/             # auth (login) + stream (Exchange Stream API) + tipos
+  src/book/orderBook.ts    # ladder em memória, merge de deltas
+  src/stream/mockStream.ts # stream sintético (modo mock)
+  src/supabase.ts          # escrita de ladder_snaps (service_role)
 ```
 
 ## Setup
@@ -55,6 +64,17 @@ cockpit/                   # painel React 19 + Vite + Tailwind v4
    ```bash
    npm run dev          # http://localhost:5173
    ```
+
+5. **Rodar o worker (Fase 1):**
+   ```bash
+   cd ../worker
+   cp .env.example .env.local   # preencha SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+   npm install
+   npm run dev                  # WORKER_MODE=mock → grava ladder_snaps (preço se movendo)
+   ```
+   Para dados reais: `WORKER_MODE=real` + `BETFAIR_APP_KEY/USERNAME/PASSWORD` +
+   `BETFAIR_MARKET_IDS`. ⚠️ Confirme os hosts de auth/stream do `.bet.br` com a Betfair
+   e ajuste `BETFAIR_IDENTITY_HOST` / `BETFAIR_STREAM_HOST`.
 
 ## A Regra de Ouro (fill pessimista) — vale para a Fase 2
 

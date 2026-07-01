@@ -1,0 +1,67 @@
+// Lê e valida a configuração do ambiente (.env.local via node --env-file).
+
+export type WorkerMode = 'mock' | 'real'
+
+export interface BetfairConfig {
+  appKey: string
+  username: string
+  password: string
+  identityHost: string
+  streamHost: string
+  streamPort: number
+  marketIds: string[]
+  ladderLevels: number
+}
+
+export interface Config {
+  mode: WorkerMode
+  supabaseUrl: string
+  supabaseServiceKey: string
+  ladderWriteIntervalMs: number
+  betfair: BetfairConfig
+}
+
+function req(name: string): string {
+  const v = process.env[name]
+  if (!v) throw new Error(`Variável de ambiente obrigatória ausente: ${name}`)
+  return v
+}
+
+export function loadConfig(): Config {
+  const mode = (process.env.WORKER_MODE ?? 'mock') as WorkerMode
+  if (mode !== 'mock' && mode !== 'real') {
+    throw new Error(`WORKER_MODE inválido: ${mode} (use 'mock' ou 'real')`)
+  }
+
+  const cfg: Config = {
+    mode,
+    supabaseUrl: req('SUPABASE_URL'),
+    supabaseServiceKey: req('SUPABASE_SERVICE_ROLE_KEY'),
+    ladderWriteIntervalMs: Number(process.env.LADDER_WRITE_INTERVAL_MS ?? 2000),
+    betfair: {
+      appKey: process.env.BETFAIR_APP_KEY ?? '',
+      username: process.env.BETFAIR_USERNAME ?? '',
+      password: process.env.BETFAIR_PASSWORD ?? '',
+      identityHost: process.env.BETFAIR_IDENTITY_HOST ?? 'identitysso.betfair.com',
+      streamHost: process.env.BETFAIR_STREAM_HOST ?? 'stream-api.betfair.com',
+      streamPort: Number(process.env.BETFAIR_STREAM_PORT ?? 443),
+      marketIds: (process.env.BETFAIR_MARKET_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+      ladderLevels: Number(process.env.BETFAIR_LADDER_LEVELS ?? 3),
+    },
+  }
+
+  if (mode === 'real') {
+    for (const [k, v] of Object.entries({
+      BETFAIR_APP_KEY: cfg.betfair.appKey,
+      BETFAIR_USERNAME: cfg.betfair.username,
+      BETFAIR_PASSWORD: cfg.betfair.password,
+    })) {
+      if (!v) throw new Error(`WORKER_MODE=real exige ${k}`)
+    }
+    if (!cfg.betfair.marketIds.length) {
+      throw new Error('WORKER_MODE=real exige BETFAIR_MARKET_IDS (ex.: 1.234567890)')
+    }
+  }
+
+  return cfg
+}
