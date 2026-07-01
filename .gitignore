@@ -1,0 +1,21 @@
+# deps
+node_modules/
+
+# build
+dist/
+*.tsbuildinfo
+
+# env / secrets — NUNCA commitar
+.env
+.env.*
+!.env.example
+
+# editor / os
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# logs
+*.log
+npm-debug.log*
