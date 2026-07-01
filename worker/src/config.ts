@@ -9,6 +9,7 @@ export interface BetfairConfig {
   identityHost: string
   streamHost: string
   streamPort: number
+  apiHost: string // Betting/Heartbeat API (Fase 4)
   marketIds: string[]
   ladderLevels: number
 }
@@ -29,6 +30,7 @@ export interface Config {
   supabaseUrl: string
   supabaseServiceKey: string
   ladderWriteIntervalMs: number
+  realTrading: boolean // 🔒 Fase 4 — trava de dinheiro real
   betfair: BetfairConfig
   paper: PaperConfig
 }
@@ -50,6 +52,7 @@ export function loadConfig(): Config {
     supabaseUrl: req('SUPABASE_URL'),
     supabaseServiceKey: req('SUPABASE_SERVICE_ROLE_KEY'),
     ladderWriteIntervalMs: Number(process.env.LADDER_WRITE_INTERVAL_MS ?? 2000),
+    realTrading: (process.env.REAL_TRADING ?? 'off') === 'on',
     betfair: {
       appKey: process.env.BETFAIR_APP_KEY ?? '',
       username: process.env.BETFAIR_USERNAME ?? '',
@@ -57,6 +60,7 @@ export function loadConfig(): Config {
       identityHost: process.env.BETFAIR_IDENTITY_HOST ?? 'identitysso.betfair.com',
       streamHost: process.env.BETFAIR_STREAM_HOST ?? 'stream-api.betfair.com',
       streamPort: Number(process.env.BETFAIR_STREAM_PORT ?? 443),
+      apiHost: process.env.BETFAIR_API_HOST ?? 'api.betfair.com',
       marketIds: (process.env.BETFAIR_MARKET_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
       ladderLevels: Number(process.env.BETFAIR_LADDER_LEVELS ?? 3),
     },

@@ -19,6 +19,13 @@ async function main() {
   const cfg = loadConfig()
   log.info(`iniciando — modo=${cfg.mode}`)
 
+  // 🔒 Fase 4 — trava de dinheiro real. Recusa por segurança até a Fase 3
+  // provar edge com dados sem delay. Ver worker/src/exec/realExecutor.ts.
+  if (cfg.realTrading) {
+    log.error('REAL_TRADING=on — Fase 4 está TRAVADA. Dinheiro real só após a Fase 3 provar edge. Abortando.')
+    process.exit(1)
+  }
+
   const book = new OrderBook()
   const db = new Persistence(cfg.supabaseUrl, cfg.supabaseServiceKey)
 
