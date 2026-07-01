@@ -10,6 +10,8 @@ import { MockStream } from './stream/mockStream.js'
 import { BetfairStream } from './betfair/stream.js'
 import { login } from './betfair/auth.js'
 import type { StreamSource } from './stream/source.js'
+import { PaperEngine } from './paper/engine.js'
+import { criarEstrategias } from './paper/strategies/index.js'
 
 const log = logger('worker')
 
@@ -46,11 +48,47 @@ async function main() {
   }
   const timer = setInterval(() => void flush(), cfg.ladderWriteIntervalMs)
 
+  // ---- Paper engine (Fase 2) ----
+  const timers: NodeJS.Timeout[] = [timer]
+  let engine: PaperEngine | null = null
+  if (cfg.paper.enabled) {
+    const strategies = criarEstrategias(cfg.paper.strategies, cfg.paper.stake)
+    engine = new PaperEngine(db, strategies, {
+      comissao: cfg.paper.comissao,
+      bankroll: cfg.paper.bankroll,
+      orderTtlTicks: cfg.paper.orderTtlTicks,
+    })
+    log.info(`paper engine ligado — estratégias: ${cfg.paper.strategies.join(', ')} (stake ${cfg.paper.stake})`)
+    if (cfg.paper.strategies.includes('v1')) {
+      log.warn('DISCIPLINA: valide que baseline_nula ≈ 0 (após comissão) antes de confiar na v1.')
+    }
+
+    let avaliando = false
+    timers.push(
+      setInterval(() => {
+        if (avaliando || !engine) return
+        avaliando = true
+        void engine
+          .tick(book.views())
+          .catch((e) => log.error('paper tick', (e as Error).message))
+          .finally(() => (avaliando = false))
+      }, cfg.paper.tickMs),
+    )
+    timers.push(
+      setInterval(() => {
+        if (!engine) return
+        void db
+          .insertPnlSnaps(engine.pnlSnapshot(book.views()))
+          .catch((e) => log.error('pnl snapshot', (e as Error).message))
+      }, cfg.paper.pnlSnapMs),
+    )
+  }
+
   await source.start()
 
   const shutdown = async (sig: string) => {
     log.info(`recebido ${sig} — encerrando`)
-    clearInterval(timer)
+    for (const t of timers) clearInterval(t)
     await source.stop()
     await flush() // último snapshot
     process.exit(0)

@@ -13,12 +13,24 @@ export interface BetfairConfig {
   ladderLevels: number
 }
 
+export interface PaperConfig {
+  enabled: boolean
+  strategies: string[]
+  stake: number
+  comissao: number
+  bankroll: number
+  tickMs: number
+  pnlSnapMs: number
+  orderTtlTicks: number
+}
+
 export interface Config {
   mode: WorkerMode
   supabaseUrl: string
   supabaseServiceKey: string
   ladderWriteIntervalMs: number
   betfair: BetfairConfig
+  paper: PaperConfig
 }
 
 function req(name: string): string {
@@ -47,6 +59,19 @@ export function loadConfig(): Config {
       streamPort: Number(process.env.BETFAIR_STREAM_PORT ?? 443),
       marketIds: (process.env.BETFAIR_MARKET_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
       ladderLevels: Number(process.env.BETFAIR_LADDER_LEVELS ?? 3),
+    },
+    paper: {
+      enabled: (process.env.PAPER_ENABLED ?? 'true') !== 'false',
+      strategies: (process.env.PAPER_STRATEGIES ?? 'baseline_nula,v1')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      stake: Number(process.env.PAPER_STAKE ?? 10),
+      comissao: Number(process.env.PAPER_COMISSAO ?? 0.065),
+      bankroll: Number(process.env.PAPER_BANKROLL ?? 1000),
+      tickMs: Number(process.env.PAPER_TICK_MS ?? 1000),
+      pnlSnapMs: Number(process.env.PAPER_PNL_SNAP_MS ?? 5000),
+      orderTtlTicks: Number(process.env.PAPER_ORDER_TTL_TICKS ?? 8),
     },
   }
 

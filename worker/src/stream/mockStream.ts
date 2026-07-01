@@ -14,6 +14,7 @@ interface Sel {
   selecao: string
   preco: number // best back atual
   tv: number
+  tradedPorPreco: Map<number, number> // preço -> volume negociado ACUMULADO
 }
 
 const TICK = 0.02
@@ -40,6 +41,7 @@ export class MockStream implements StreamSource {
         selecao,
         preco: round2(1.6 + Math.random() * 2.4),
         tv: Math.floor(1000 + Math.random() * 20000),
+        tradedPorPreco: new Map(),
       })),
     )
   }
@@ -73,10 +75,14 @@ export class MockStream implements StreamSource {
       this.book.bestOffers(meta, 'back', batb)
       this.book.bestOffers(meta, 'lay', batl)
 
-      // volume negociado cresce no melhor preço
-      s.tv += Math.floor(Math.random() * 60)
-      this.book.traded(meta, [[round2(s.preco), round2(50 + Math.random() * 500)]])
-      this.book.tv(meta, s.tv)
+      // volume negociado cresce (ACUMULADO) no melhor preço atual — como no trd real
+      const p = round2(s.preco)
+      const inc = round2(50 + Math.random() * 500)
+      const cum = round2((s.tradedPorPreco.get(p) ?? 0) + inc)
+      s.tradedPorPreco.set(p, cum)
+      s.tv += inc
+      this.book.traded(meta, [[p, cum]])
+      this.book.tv(meta, round2(s.tv))
     }
   }
 }

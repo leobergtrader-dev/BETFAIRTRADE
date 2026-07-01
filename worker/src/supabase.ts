@@ -82,4 +82,66 @@ export class Persistence {
     if (!id) return
     await this.db.from('markets').update({ status }).eq('id', id)
   }
+
+  // ---- Paper trading (Fase 2) ----
+
+  async insertOrder(row: {
+    market_id: string
+    selecao: string
+    lado: 'back' | 'lay'
+    preco: number
+    stake: number
+    vol_a_frente: number
+    estrategia: string
+    criada_em: string
+  }): Promise<string> {
+    const { data, error } = await this.db
+      .from('paper_orders')
+      .insert({ ...row, status: 'pendente' })
+      .select('id')
+      .single()
+    if (error) throw new Error(`insertOrder: ${error.message}`)
+    return data.id
+  }
+
+  async markOrderMatched(id: string, casadaEm: string) {
+    const { error } = await this.db
+      .from('paper_orders')
+      .update({ status: 'casada', casada_em: casadaEm })
+      .eq('id', id)
+    if (error) throw new Error(`markOrderMatched: ${error.message}`)
+  }
+
+  async cancelOrder(id: string) {
+    const { error } = await this.db.from('paper_orders').update({ status: 'cancelada' }).eq('id', id)
+    if (error) throw new Error(`cancelOrder: ${error.message}`)
+  }
+
+  async insertTrade(row: {
+    market_id: string
+    estrategia: string
+    entrada_order_id: string
+    saida_order_id: string
+    pl_bruto: number
+    comissao: number
+    pl_liquido: number
+    fechada_em: string
+  }) {
+    const { error } = await this.db.from('paper_trades').insert(row)
+    if (error) throw new Error(`insertTrade: ${error.message}`)
+  }
+
+  async insertPnlSnaps(
+    rows: {
+      estrategia: string
+      equity: number
+      pl_realizado: number
+      pl_nao_realizado: number
+      capturado_em: string
+    }[],
+  ) {
+    if (!rows.length) return
+    const { error } = await this.db.from('pnl_snaps').insert(rows)
+    if (error) throw new Error(`insertPnlSnaps: ${error.message}`)
+  }
 }

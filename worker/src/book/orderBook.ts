@@ -28,6 +28,15 @@ interface SelMeta {
   selecao: string
 }
 
+/** Visão do ladder de uma seleção, consumida por estratégias e pelo fill engine. */
+export interface LadderView extends SelMeta {
+  bestBack: { price: number; size: number } | null
+  bestLay: { price: number; size: number } | null
+  tv: number
+  /** volume negociado acumulado observado naquele preço (para o fill pessimista). */
+  tradedAt(price: number): number
+}
+
 class Selection {
   back = new Map<number, { price: number; size: number }>() // por nível
   lay = new Map<number, { price: number; size: number }>()
@@ -52,6 +61,32 @@ class Selection {
 
   setTv(v: number) {
     this.tv = v
+  }
+
+  bestBack(): { price: number; size: number } | null {
+    let best: { price: number; size: number } | null = null
+    for (const o of this.back.values()) if (!best || o.price > best.price) best = o
+    return best
+  }
+
+  bestLay(): { price: number; size: number } | null {
+    let best: { price: number; size: number } | null = null
+    for (const o of this.lay.values()) if (!best || o.price < best.price) best = o
+    return best
+  }
+
+  tradedAt(price: number): number {
+    return this.trd.get(price) ?? 0
+  }
+
+  view(): LadderView {
+    return {
+      ...this.meta,
+      bestBack: this.bestBack(),
+      bestLay: this.bestLay(),
+      tv: this.tv,
+      tradedAt: (p: number) => this.tradedAt(p),
+    }
   }
 
   rows(): SnapshotRow[] {
@@ -98,6 +133,11 @@ export class OrderBook {
     const out: SnapshotRow[] = []
     for (const s of this.sels.values()) out.push(...s.rows())
     return out
+  }
+
+  /** Visões por seleção — entrada das estratégias e do fill engine. */
+  views(): LadderView[] {
+    return [...this.sels.values()].map((s) => s.view())
   }
 
   get size() {
